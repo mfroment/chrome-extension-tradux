@@ -21,24 +21,34 @@ function extractTweetText(element) {
   return result;
 }
 
-// True if `el` belongs to `tweet` itself, and not to a nested post,
+// X serves two different web clients (it has switched back and forth), so
+// each lookup tries the classic React Native Web markup first, then the
+// newer Tailwind-based markup.
+
+// True if `el` belongs to `tweet` itself, and not to a nested/quoted post,
 // the engagement row (reply/repost/like…) or the inline reply box.
 function ownedBy(tweet, el) {
   return el.closest("article") === tweet
       && !el.closest('[role="group"]')
-      && !el.closest("form");
+      && !el.closest("form")
+      && !el.closest('article [role="link"]'); // quoted post (classic client)
 }
 
 function findTextElement(tweet) {
-  return [...tweet.querySelectorAll('div[dir="auto"].whitespace-pre-wrap')]
-    .find(el => ownedBy(tweet, el) && !el.closest('[aria-hidden="true"]'));
+  const candidates = [
+    ...tweet.querySelectorAll('[data-testid="tweetText"]'),         // classic
+    ...tweet.querySelectorAll('div[dir="auto"].whitespace-pre-wrap'), // new
+  ];
+  return candidates.find(el => ownedBy(tweet, el) && !el.closest('[aria-hidden="true"]'));
 }
 
-// The header's "…" menu button: the first menu trigger of the post that is
-// outside the engagement row and the reply box. Language-independent.
+// The header's "…" menu button. Language-independent.
 function findMoreButton(tweet) {
-  return [...tweet.querySelectorAll('button[data-slot="xds-menu-trigger"][aria-haspopup="menu"]')]
-    .find(el => ownedBy(tweet, el));
+  const candidates = [
+    ...tweet.querySelectorAll('button[data-testid="caret"]'),                              // classic
+    ...tweet.querySelectorAll('button[data-slot="xds-menu-trigger"][aria-haspopup="menu"]'), // new
+  ];
+  return candidates.find(el => ownedBy(tweet, el));
 }
 
 function addTranslateButtons() {
